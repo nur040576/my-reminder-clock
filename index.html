@@ -1,1 +1,214 @@
 
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Reminder Clock</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:linear-gradient(135deg,#10152d,#202d52);
+ color:white;
+ min-height:100vh;
+ display:flex;
+ justify-content:center;
+ align-items:center;
+ padding:20px;
+}
+.app{
+ width:100%;
+ max-width:420px;
+ background:#18223d;
+ padding:25px;
+ border-radius:25px;
+ box-shadow:0 10px 40px #0006;
+ text-align:center;
+}
+h1{color:#76e5ff}
+#clock{
+ font-size:48px;
+ font-weight:bold;
+ margin:20px 0 5px;
+}
+#date{color:#bdc9e4;margin-bottom:25px}
+input{
+ width:100%;
+ padding:14px;
+ margin:8px 0;
+ border:0;
+ border-radius:10px;
+ font-size:17px;
+}
+button{
+ padding:13px 20px;
+ border:0;
+ border-radius:10px;
+ background:#39c6e9;
+ color:#102039;
+ font-size:16px;
+ font-weight:bold;
+ cursor:pointer;
+ margin:8px 3px;
+}
+.alarm{
+ background:#263553;
+ padding:15px;
+ border-radius:12px;
+ margin-top:12px;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+}
+.delete{background:#ff6262;color:white}
+#status{color:#76e5ff;margin-top:15px}
+</style>
+</head>
+
+<body>
+<div class="app">
+<h1>⏰ My Alarm Clock</h1>
+
+<div id="clock">00:00:00</div>
+<div id="date"></div>
+
+<h3>🔔 Set New Alarm</h3>
+<input type="time" id="alarmTime">
+<input type="text" id="alarmLabel" placeholder="Alarm name (optional)">
+
+<button onclick="addAlarm()">Add Alarm</button>
+
+<div id="status">Your alarm is ready!</div>
+
+<h3>📋 My Alarms</h3>
+<div id="alarms"></div>
+
+</div>
+
+<script>
+let alarmList = [];
+let audioContext;
+
+function updateClock(){
+ const now=new Date();
+ document.getElementById("clock").textContent=
+ now.toLocaleTimeString("en-US",{hour12:true});
+
+ document.getElementById("date").textContent=
+ now.toLocaleDateString("en-US",{
+ weekday:"long",year:"numeric",
+ month:"long",day:"numeric"
+ });
+}
+
+setInterval(updateClock,1000);
+updateClock();
+
+function addAlarm(){
+ const time=document.getElementById("alarmTime").value;
+ const label=document.getElementById("alarmLabel").value.trim();
+
+ if(!time){
+  alert("Please select an alarm time!");
+  return;
+ }
+
+ alarmList.push({
+  id:Date.now(),
+  time:time,
+  label:label || "My Alarm",
+  active:true,
+  lastTriggered:""
+ });
+
+ renderAlarms();
+ document.getElementById("status").textContent="Alarm added successfully!";
+ document.getElementById("alarmTime").value="";
+ document.getElementById("alarmLabel").value="";
+}
+
+function renderAlarms(){
+ const box=document.getElementById("alarms");
+ box.innerHTML="";
+
+ alarmList.forEach(alarm=>{
+  const item=document.createElement("div");
+  item.className="alarm";
+
+  const info=document.createElement("div");
+  info.textContent=alarm.time+" — "+alarm.label+
+   (alarm.active?"":" (OFF)");
+
+  const del=document.createElement("button");
+  del.className="delete";
+  del.textContent="Delete";
+  del.onclick=()=>{
+   alarmList=alarmList.filter(a=>a.id!==alarm.id);
+   renderAlarms();
+  };
+
+  const toggle=document.createElement("button");
+  toggle.textContent=alarm.active?"ON":"OFF";
+  toggle.onclick=()=>{
+   alarm.active=!alarm.active;
+   renderAlarms();
+  };
+
+  const controls=document.createElement("div");
+  controls.append(toggle,del);
+  item.append(info,controls);
+  box.append(item);
+ });
+}
+
+function playSound(){
+ try{
+  const AudioCtx=window.AudioContext||window.webkitAudioContext;
+  audioContext=new AudioCtx();
+  const oscillator=audioContext.createOscillator();
+  const gain=audioContext.createGain();
+
+  oscillator.type="sine";
+  oscillator.frequency.value=880;
+  gain.gain.value=0.3;
+
+  oscillator.connect(gain);
+  gain.connect(audioContext.destination);
+  oscillator.start();
+
+  setTimeout(()=>{
+   oscillator.stop();
+   audioContext.close();
+  },3000);
+ }catch(e){
+  console.log(e);
+ }
+}
+
+function checkAlarms(){
+ const now=new Date();
+ const current=
+ String(now.getHours()).padStart(2,"0")+":"+
+ String(now.getMinutes()).padStart(2,"0");
+
+ alarmList.forEach(alarm=>{
+  if(alarm.active && alarm.time===current &&
+     alarm.lastTriggered!==current+"-"+now.toDateString()){
+
+   alarm.lastTriggered=current+"-"+now.toDateString();
+   alarm.active=false;
+   playSound();
+   alert("⏰ ALARM: "+alarm.label);
+   renderAlarms();
+  }
+ });
+}
+
+setInterval(checkAlarms,1000);
+</script>
+</body>
+</html>
